@@ -1,5 +1,5 @@
 ---
-phase: execute
+phase: finalize
 parent: U-EEYVGWIWPQYCXCEU
 owner:
   - BR
@@ -51,9 +51,9 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
      - [ ] backlog: …    → record backlog
      - [ ] process: …    → retrospective (change the process, or drop it)
 -->
-- [ ] decision: unnamed requests fail closed by default; developer-login passthrough is an opt-in through Kvx:Passthrough (supersedes D-BGGXSS3A5S3YOP24; restate its no-added-reach and explicit-list reasons)
-- [ ] backlog: release note for the new default, with B-AQ4XZ5VFLHR6U3DT
-- [ ] learning: the shipped-default test reads the real appsettings.json, so an ambient Kvx__Passthrough in the environment changes its result
+- [x] decision: unnamed requests fail closed by default; developer-login passthrough is an opt-in through Kvx:Passthrough (supersedes D-BGGXSS3A5S3YOP24; restate its no-added-reach and explicit-list reasons) → D-UV32U2AM7JUMX44U
+- [x] backlog: release note for the new default, with B-AQ4XZ5VFLHR6U3DT → folded into B-AQ4XZ5VFLHR6U3DT
+- [x] learning: the shipped-default test reads the real appsettings.json, so an ambient Kvx__Passthrough in the environment changes its result → L-J545J6WH77PCQTKP
 
 ## Log
 - 2026-12-17 initialized
@@ -63,3 +63,4 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
 - 2026-12-17 coder: worktree branch started at a stale base (0440c05); fast-forwarded to main 040e1b6 before work
 - 2026-12-17 coder: implemented off by default, PassthroughMode on Upstream and /kvx/principal, show/doctor wording, tests and docs; 111/111
 - 2026-12-17 integrated onto main (7b18499, ad0aa15, 4c20be4); coder worktree and branch removed
+- 2026-12-17 phase execute → finalize
