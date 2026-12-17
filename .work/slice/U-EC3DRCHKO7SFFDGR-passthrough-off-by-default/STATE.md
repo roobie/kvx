@@ -1,0 +1,52 @@
+---
+phase: execute
+parent: U-EEYVGWIWPQYCXCEU
+owner:
+  - BR
+  - claude
+created: 2026-12-17
+success_criteria:
+  - 'the shipped settings leave Kvx:Passthrough empty: a kvx started with them answers a request naming no identity for a non-kvx resource with 400, and kvx''s own resource still gets kvx''s token (test that loads the shipped appsettings.json, no upstream override)'
+  - Kvx:Passthrough=AzureCli (or the other login names) still passes unnamed requests through to the developer's login, and ServicePrincipal with a --default principal still serves them (tests)
+  - the 400 for an unnamed request says how to opt in (--Kvx:Passthrough=… or Kvx__Passthrough) or name an identity with AZURE_CLIENT_ID; no error message claims unsetting AZURE_CLIENT_ID gets passthrough when passthrough is off (tests)
+  - the serving kvx reports its passthrough mode (off, developer login, service principal); kvx principal show and kvx doctor state it (tests)
+  - README, docs/passthrough.md, get-started, troubleshoot, aspire and kvx help passthrough describe off as the default, the env var as the durable opt-in, and Aspire's Settings opt-in and its reuse caveat; HelpTests pass
+---
+
+# slice/passthrough-off-by-default
+
+## Purpose
+Least privilege: an app that names no identity reaches Azure services other than Key Vault only when the developer opted in, so a dev workload never silently acts as the developer.
+
+## Scope
+In: ship `Kvx:Passthrough` empty, so token requests for non-kvx resources that name no identity are refused unless the owner opts in; opting in keeps today's syntax (`Kvx:Passthrough=AzureCli` …); a test on the shipped settings; error messages that say how to opt in; the serving kvx reports its passthrough mode, and `kvx principal show` and `kvx doctor` state it; docs and help text, including the environment variable as the opt-in that survives `dotnet tool update`.
+Out: a per-user config file (after 1.0); clearing the default mark without re-creating the principal (B-CAYHISNX25PLP2RP); detecting a reused kvx in a different mode beyond what doctor reports.
+
+## Context & constraints
+- BR, 2026-12-17: fail closed by default for requests without a client_id; developer-login fallback only as an opt-in; for least privilege.
+- BR, 2026-12-17: keep `Kvx:Passthrough=ServicePrincipal` with a `--default` principal serving unnamed requests. Clearing the mark today means re-creating the principal without `--default`.
+- Reuse `Kvx:Passthrough`; no separate boolean (it would allow contradictory combinations). Reviewed by a Sonnet subagent 2026-12-17: go with changes, folded in here.
+- Before the 1.0.0 tag (config stability); same release note as B-AQ4XZ5VFLHR6U3DT. Supersedes D-BGGXSS3A5S3YOP24's "on by default". Present it as accident prevention, not a security boundary: same-user processes can run `az` themselves.
+- `appsettings.json` lives in the tool's install folder (KvxApp.cs ContentRootPath) and `dotnet tool update` overwrites it; `Kvx__Passthrough` is the durable opt-in.
+- Test hosts inject FakeLogin.Upstream regardless of config (KvxHost, LiveKvx), so only a test reading the shipped settings shows the default.
+- Client commands learn server state from the serving kvx (D-7FE3TXQRH3WS4KTE).
+
+## Next
+- Coder brief reviewed by a Fable subagent, then a Sonnet coder implements in a worktree; integrate, verify, harvest.
+
+## Evidence
+<!-- Proof against success_criteria: test runs, commits, measurements. -->
+
+## Harvest
+<!-- Candidates found along the way. Finalize promotes or drops every unchecked item:
+     - [ ] decision: …   → record decision
+     - [ ] learning: …   → record learning
+     - [ ] backlog: …    → record backlog
+     - [ ] process: …    → retrospective (change the process, or drop it)
+-->
+- [ ] decision: unnamed requests fail closed by default; developer-login passthrough is an opt-in through Kvx:Passthrough (supersedes D-BGGXSS3A5S3YOP24; restate its no-added-reach and explicit-list reasons)
+- [ ] backlog: release note for the new default, with B-AQ4XZ5VFLHR6U3DT
+
+## Log
+- 2026-12-17 initialized
+- 2026-12-17 phase initialize → execute
