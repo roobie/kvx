@@ -11,10 +11,13 @@
     <Description>Runs an Aspire AppHost's Azure Key Vault on kvx, a local Key Vault encrypted at rest, in run mode.</Description>
     <PackageTags>aspire;integration;hosting;keyvault;secrets</PackageTags>
     <RepositoryUrl>https://github.com/roobie/kvx</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/roobie/kvx</PackageProjectUrl>
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
     <PackageReference Include="Aspire.Hosting.Azure.KeyVault" Version="13.6.5" />
   </ItemGroup>
 

@@ -12,10 +12,13 @@
     <Version>0.1.0</Version>
     <Description>A local, Azure Key Vault-compatible secrets service for development, encrypted at rest with a key held by the OS.</Description>
     <RepositoryUrl>https://github.com/roobie/kvx</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/roobie/kvx</PackageProjectUrl>
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
     <!-- The guides `kvx help <topic>` prints; one file per goal, named by its topic. -->
     <EmbeddedResource Include="../../docs/*.md" LogicalName="docs/%(Filename)%(Extension)" />
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
