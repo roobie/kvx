@@ -19,4 +19,4 @@ The source was read on 2026-10-23 (Azure.Core 1.63, MSAL 4.90). Other observatio
 - Shorter lifetimes are served until 5 minutes before expiry.
 
 ## Why it matters
-kvx is effectively the token broker for the whole app, not just for Key Vault. That is why passthrough exists (D-BGGXSS3A5S3YOP24), and why every identity-endpoint failure surfaces in non-Key Vault clients. This stops being true if Azure.Identity adds per-scope chain selection.
+kvx is effectively the token broker for the whole app, not just for Key Vault. That is why passthrough exists (D-UV32U2AM7JUMX44U), and why every identity-endpoint failure surfaces in non-Key Vault clients. This stops being true if Azure.Identity adds per-scope chain selection.
