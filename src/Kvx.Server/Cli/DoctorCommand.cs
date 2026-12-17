@@ -239,7 +239,7 @@ public static class DoctorCommand
             new(Status.Ok, "passthrough", state.Passthrough switch
             {
                 PassthroughMode.Login => "your Azure login: apps that name no identity act as you",
-                PassthroughMode.ServicePrincipal => "the default service principal: apps that name no identity get it",
+                PassthroughMode.ServicePrincipal => "the default service principal: apps that name no identity get the principal marked --default",
                 _ => "off, the default: apps that name no identity get an error for anything but kvx",
             }),
         };
