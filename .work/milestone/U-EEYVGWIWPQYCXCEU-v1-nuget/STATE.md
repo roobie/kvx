@@ -26,7 +26,7 @@ Out: signing or notarising beyond nuget.org's repository signature; installers o
 
 ## Context & constraints
 - BR chose (2026-11-11): license MPL-2.0; release by CI on a `vX.Y.Z` tag after the 3-OS matrix passes; all four 1.0 promises (store format, CLI and config stability, nuget.org install docs, fresh-machine install check).
-- slice/per-app-principal (U-PEPFZ7IO6GKWIV4F) is finished before the 1.0.0 tag (BR, 2026-11-11), so 1.0 ships the per-app principal story the docs already describe.
+- slice/per-app-principal (U-PEPFZ7IO6GKWIV4F) is finished before the 1.0.0 tag (BR, 2026-11-11), so 1.0 ships the per-app principal story the docs already describe. Delivered 2026-12-17; its behaviour change goes in the 1.0.0 release note (B-AQ4XZ5VFLHR6U3DT).
 - Both package ids are claimed by BR's account: 1.0.0-alpha.1 of each was pushed by hand on 2026-11-11 to reserve them (`kvx` is short). A pushed version can be unlisted but never deleted or changed, so every version string is spent once.
 - `Kvx.Aspire.Hosting` pulls `Aspire.Hosting` 13.6.3, which `dotnet pack` flags with a high-severity advisory (GHSA-f7vh-h5g3-7jrh); alpha.1 shipped with it as the minimum.
 - Both projects are at 0.1.0 and the repo has no tags. `Kvx.Aspire.Hosting` tells users to `dotnet tool install -g kvx`, which only works once the tool is published (src/Kvx.Aspire.Hosting/KvxDescription.cs).

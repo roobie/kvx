@@ -33,7 +33,6 @@ Out (for now): multi-user or networked deployment; managed HSM.
 kvx is an installable dotnet tool on Linux that serves TLS itself with the ASP.NET Core dev cert, so nothing else needs installing. `kvx run` starts unmodified DefaultAzureCredential apps against it, and `kvx import` moves user-secrets in. `kvx doctor` says what is wrong with the machine's setup and how to fix it. An Aspire AppHost gets kvx with `RunAsKvx()`. Windows and macOS pass the full suite in GitHub Actions. Executing milestone v1-nuget (U-EEYVGWIWPQYCXCEU): 1.0 on nuget.org under MPL-2.0.
 
 ## Next
-- Finish slice per-app-principal (U-PEPFZ7IO6GKWIV4F): BR's live check, then harvest. It gates the v1.0.0 tag.
 - v1-nuget slices: license and metadata, store format version, stable-surface decision, release job, published-install check, docs and tag links.
 
 ## Evidence
@@ -46,6 +45,7 @@ kvx is an installable dotnet tool on Linux that serves TLS itself with the ASP.N
 - kvx doctor (U-NZQKGC3WEV7UKMVJ), 2026-10-23: `kvx doctor` checks name resolution, the certificate kvx would serve, the key protector, and the serving kvx with a live handshake, and gives a fix for each failure. Each failure is induced in a test, and kvx's startup and not-serving errors point to it. The installed tool reports all five checks ok on BR's machine. 46/46 tests.
 - Aspire hosting (U-PUQYAEAE4IXK6QX5), 2026-10-23: `AddAzureKeyVault(…).RunAsKvx()` lets an unmodified app using Aspire's Key Vault client set and get secrets on kvx in run mode, with no subscription. The AppHost reuses a serving kvx (imported secrets visible) or starts its own and stops it after. A .NET worker and curl both get trusted TLS, and publish mode is unchanged. A second server on one store refuses. Shown by tests through Aspire.Hosting.Testing, and by the sample AppHost on BR's machine with the installed tool (criterion 6). 53/53 tests.
 - Principal passthrough (U-J6NQPZX2773LW7VS), 2026-10-26: with `Kvx:Passthrough=ServicePrincipal`, apps get other Azure tokens as a service principal kept in kvx's store instead of as the developer (D-WHMYBXHZAGDFWJNC). BR's live check on Windows 11: an unmodified DefaultAzureCredential app got the principal's ARM token and still ran the full secrets API through kvx. 82/82 tests.
+- Per-app principal (U-PEPFZ7IO6GKWIV4F), 2026-12-17: kvx holds several principals and serves the one an app names by client_id, its own id or a `--for` alias, so apps run with production's code and AZURE_CLIENT_ID; an unknown id is refused, never falling back (D-YQNU27NECDA7WWNP). BR runs it for real on Linux and Windows hosts. 95/95 tests.
 
 ## Harvest
 - [ ] decision: pure .NET over Go (audience, DPAPI, Aspire; distribution recoverable by packaging)
