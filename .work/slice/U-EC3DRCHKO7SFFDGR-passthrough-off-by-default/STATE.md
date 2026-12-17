@@ -50,3 +50,5 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
 ## Log
 - 2026-12-17 initialized
 - 2026-12-17 phase initialize → execute
+- 2026-12-17 coder brief reviewed by a Fable subagent: two factual fixes (help guide is the embedded doc; a later DI registration already overrides FakeLogin), mode API shape, doctor/show behaviour, asserted message substrings and missing doc lines folded in; its claim that dp trailers does not exist was wrong
+- 2026-12-17 baseline on main with .NET 10.0.405 from mise.local.toml (BR chose mise): 103/103
