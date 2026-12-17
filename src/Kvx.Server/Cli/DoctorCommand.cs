@@ -6,6 +6,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Kvx.Server.Auth;
 using Kvx.Server.Keys;
 using Kvx.Server.Names;
 
@@ -212,9 +213,11 @@ public static class DoctorCommand
     }
 
     /// <summary>
-    /// Whether each stored principal signs in, and with ServicePrincipal passthrough whether a default is set. Each is
-    /// asked for by its client id, as an app would; a token for Azure Resource Manager proves the sign-in without needing
-    /// any role assignment. Checked only against a serving kvx, which holds the store and knows its own passthrough setting.
+    /// The serving kvx's passthrough mode (off, developer login or service principal; all ok, off is the healthy
+    /// default), whether each stored principal signs in, and with ServicePrincipal passthrough whether a default is set.
+    /// Each is asked for by its client id, as an app would; a token for Azure Resource Manager proves the sign-in
+    /// without needing any role assignment. Checked only against a serving kvx, which holds the store and knows its own
+    /// passthrough setting: with none serving, nothing is reported rather than guessed from local config.
     /// </summary>
     private static async Task<IEnumerable<Finding>> Principal(string[] args)
     {
@@ -231,8 +234,16 @@ public static class DoctorCommand
             return [new(Status.Fail, check, $"kvx answered {(int)storedResponse.StatusCode} when asked for its service principals")];
         var state = (await storedResponse.Content.ReadFromJsonAsync<Api.PrincipalState>())!;
 
-        var findings = new List<Finding>();
-        if (state.DefaultUsed && !state.Principals.Any(p => p.Default))
+        var findings = new List<Finding>
+        {
+            new(Status.Ok, "passthrough", state.Passthrough switch
+            {
+                PassthroughMode.Login => "your Azure login: apps that name no identity act as you",
+                PassthroughMode.ServicePrincipal => "the default service principal: apps that name no identity get it",
+                _ => "off, the default: apps that name no identity get an error for anything but kvx",
+            }),
+        };
+        if (state.Passthrough == PassthroughMode.ServicePrincipal && !state.Principals.Any(p => p.Default))
             findings.Add(new(Status.Fail, check, "Kvx:Passthrough is ServicePrincipal, but no default service principal is set",
                 "`kvx principal set --tenant <tenant id> --client-id <client id> --default`, with the client secret on stdin"));
         foreach (var view in state.Principals)

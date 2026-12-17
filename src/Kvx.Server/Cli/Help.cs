@@ -26,9 +26,9 @@ public static class Help
                       "kvx principal show\n" +
                       "kvx principal clear --client-id <id>",
             "store, list or remove the service principals kvx signs in as; apps get one with AZURE_CLIENT_ID set to its id " +
-            "or a --for alias, and --default serves apps that name none with Kvx:Passthrough=ServicePrincipal; the secret is read from stdin"),
+            "or a --for alias, and --default serves apps that name none with Kvx:Passthrough=ServicePrincipal; show also says the serving kvx's passthrough mode; the secret is read from stdin"),
         ("doctor", $"kvx doctor {Settings}",
-            "check name resolution, the certificate, the key protector, the serving kvx and its principals, and say how to fix what is wrong"),
+            "check name resolution, the certificate, the key protector, the serving kvx, its passthrough mode and its principals, and say how to fix what is wrong"),
         ("describe", $"kvx describe {Settings}",
             "where kvx listens and what apps need, as JSON, for tools"),
         ("help", "kvx help [<topic> | <command>]",

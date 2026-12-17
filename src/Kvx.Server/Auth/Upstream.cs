@@ -1,21 +1,35 @@
 using Azure.Core;
+using System.Text.Json.Serialization;
 using Azure.Identity;
 using Microsoft.Extensions.Options;
 
 namespace Kvx.Server.Auth;
 
+/// <summary>What an app that names no identity gets for resources other than kvx's own.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PassthroughMode>))]
+public enum PassthroughMode
+{
+    /// <summary>An error: the shipped default, so a dev workload never acts as anyone by accident.</summary>
+    Off,
+    /// <summary>The developer's own Azure login.</summary>
+    Login,
+    /// <summary>The default service principal in kvx's store.</summary>
+    ServicePrincipal,
+}
+
 /// <summary>
-/// Where tokens for resources other than kvx come from: the developer's own Azure login, or the service principal kvx
-/// holds (<see cref="PrincipalCredentials"/>), for apps that name no identity. Never DefaultAzureCredential: if kvx itself ran with IDENTITY_ENDPOINT
-/// set, it would ask itself. <paramref name="From"/> and <paramref name="Fix"/> complete the message an app gets
-/// when the upstream fails.
+/// Where tokens for resources other than kvx come from when an app names no identity: nowhere (the default), the
+/// developer's own Azure login, or the service principal kvx holds (<see cref="PrincipalCredentials"/>). Never
+/// DefaultAzureCredential: if kvx itself ran with IDENTITY_ENDPOINT set, it would ask itself.
+/// <paramref name="From"/> and <paramref name="Fix"/> complete the message an app gets when the upstream fails.
 /// </summary>
 public sealed record Upstream(TokenCredential? Credential, string From, string Fix)
 {
     public const string ServicePrincipal = "ServicePrincipal";
 
-    /// <summary>Whether apps that name no identity get the default service principal.</summary>
-    public bool UsesPrincipal => PrincipalCredentials.IsDefault(Credential);
+    public PassthroughMode Mode => Credential is null ? PassthroughMode.Off
+        : PrincipalCredentials.IsDefault(Credential) ? PassthroughMode.ServicePrincipal
+        : PassthroughMode.Login;
 
     private static readonly Dictionary<string, (Func<TokenCredential> Create, string Login)> Logins =
         new(StringComparer.OrdinalIgnoreCase)

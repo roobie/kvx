@@ -127,20 +127,35 @@ public sealed class PrincipalTests : IDisposable
     }
 
     [Fact]
-    public async Task The_serving_kvx_says_whether_passthrough_uses_the_default_principal()
+    public async Task The_serving_kvx_says_its_passthrough_mode()
     {
         using (var kvx = Host())
         {
             var empty = await State(kvx);
-            Assert.True(empty.DefaultUsed);
+            Assert.Equal(PassthroughMode.ServicePrincipal, empty.Passthrough);
             Assert.Empty(empty.Principals);
         }
 
-        using var other = new KvxHost(_dir);   // login passthrough
-        await SetPrincipal(other, ClientA, FakePrincipal.GoodSecret);
-        var state = await State(other);
-        Assert.False(state.DefaultUsed);
-        Assert.Equal(ClientA, Assert.Single(state.Principals).ClientId);
+        using (var login = new KvxHost(_dir))   // login passthrough
+        {
+            await SetPrincipal(login, ClientA, FakePrincipal.GoodSecret);
+            var state = await State(login);
+            Assert.Equal(PassthroughMode.Login, state.Passthrough);
+            Assert.Equal(ClientA, Assert.Single(state.Principals).ClientId);
+        }
+
+        using var off = new KvxHost(_dir, upstream: Upstream.FromConfig(""));
+        Assert.Equal(PassthroughMode.Off, (await State(off)).Passthrough);
+    }
+
+    [Fact]
+    public async Task The_mode_is_a_string_in_the_principal_json()
+    {
+        using var kvx = new KvxHost(_dir, upstream: Upstream.FromConfig(""));
+        var request = new HttpRequestMessage(HttpMethod.Get, PrincipalApi.Path);
+        request.Headers.Authorization = new("Bearer", kvx.Token);
+        var json = await (await kvx.CreateClient().SendAsync(request)).Content.ReadAsStringAsync();
+        Assert.Equal("Off", JsonDocument.Parse(json).RootElement.GetProperty("passthrough").GetString());
     }
 
     [Theory]
@@ -174,11 +189,18 @@ public sealed class PrincipalTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task An_unknown_client_id_is_400_naming_it_and_never_falls_back(bool principalPassthrough)
+    [InlineData(PassthroughMode.Off, null)]
+    [InlineData(PassthroughMode.Login, "unset AZURE_CLIENT_ID to act as you through your login")]
+    [InlineData(PassthroughMode.ServicePrincipal, "unset AZURE_CLIENT_ID to get the default principal")]
+    public async Task An_unknown_client_id_is_400_naming_it_and_never_falls_back(PassthroughMode mode, string? unset)
     {
-        using var kvx = principalPassthrough ? Host() : LoginHost();
+        using var kvx = mode switch
+        {
+            PassthroughMode.ServicePrincipal => Host(),
+            PassthroughMode.Login => LoginHost(),
+            _ => new KvxHost(_dir, upstream: Upstream.FromConfig(""),
+                configure: b => b.ConfigureTestServices(FakePrincipal.RegisterFactory)),
+        };
         await SetPrincipal(kvx, ClientA, FakePrincipal.GoodSecret);
 
         var (status, body) = await Token(kvx, Storage, $"&client_id={ClientB}");
@@ -187,6 +209,8 @@ public sealed class PrincipalTests : IDisposable
         Assert.Contains(ClientB, message);
         Assert.Contains("--for", message);
         Assert.Contains("AZURE_CLIENT_ID", message);
+        if (unset is null) Assert.DoesNotContain("unset", message);
+        else Assert.Contains(unset, message);
     }
 
     [Theory]
@@ -399,5 +423,75 @@ public sealed class PrincipalCliTests : IAsyncLifetime
         Assert.Equal(1, doctor.ExitCode);
         Assert.StartsWith("FAIL", Line(doctor, "principal"));
         Assert.Contains("AADSTS7000215", doctor.Stdout);
+    }
+}
+
+/// <summary>
+/// `kvx principal show` and `kvx doctor` as their own processes, in each passthrough mode. Only the server is given the
+/// mode, so the commands must learn it from the serving kvx.
+/// </summary>
+public sealed class PassthroughModeCliTests
+{
+    private static async Task<(LiveKvx.Result Show, LiveKvx.Result Doctor)> Run(LiveKvx kvx)
+    {
+        await using var _ = kvx;
+        await kvx.StartAsync();
+        var show = await LiveKvx.Cli(["principal", "show", .. kvx.ClientSettings]);
+        var doctor = await LiveKvx.Cli(["doctor", .. kvx.ClientSettings, .. kvx.CertificateSettings],
+            psi => psi.Environment["SSL_CERT_DIR"] = kvx.TrustDir);
+        return (show, doctor);
+    }
+
+    private static string Line(LiveKvx.Result result, string check) =>
+        result.Stdout.Split('\n').FirstOrDefault(l => l.Length > 6 && l[6..].StartsWith(check)) ?? $"<no {check} line>\n{result}";
+
+    [Fact]
+    public async Task Show_and_doctor_say_passthrough_is_off_by_default()
+    {
+        // The shipped settings: no Kvx:Passthrough on the server's command line, nothing registered over config.
+        var (show, doctor) = await Run(new LiveKvx(services: LiveKvx.ShippedPassthrough));
+
+        Assert.Equal(1, show.ExitCode);   // no principal is stored
+        Assert.Contains("Passthrough is off: apps that name no identity get an error", show.Stdout);
+        Assert.Contains("Kvx__Passthrough", show.Stdout);
+        var line = Line(doctor, "passthrough");
+        Assert.StartsWith("ok", line);
+        Assert.Contains("off", line);
+    }
+
+    [Fact]
+    public async Task Show_and_doctor_say_passthrough_is_the_developers_login()
+    {
+        var (show, doctor) = await Run(new LiveKvx());   // FakeLogin
+
+        Assert.Equal(1, show.ExitCode);
+        Assert.Contains("Passthrough is your Azure login: apps that name no identity act as you", show.Stdout);
+        var line = Line(doctor, "passthrough");
+        Assert.StartsWith("ok", line);
+        Assert.Contains("your Azure login", line);
+    }
+
+    [Fact]
+    public async Task Show_and_doctor_say_passthrough_is_the_default_service_principal()
+    {
+        var (show, doctor) = await Run(LiveKvx.WithPrincipalPassthrough());
+
+        Assert.Equal(1, show.ExitCode);
+        Assert.Contains("Passthrough is the default service principal", show.Stdout);
+        Assert.Contains("get an error", show.Stdout);   // no principal is the default yet
+        var line = Line(doctor, "passthrough");
+        Assert.StartsWith("ok", line);
+        Assert.Contains("the default service principal", line);
+        Assert.StartsWith("FAIL", Line(doctor, "principal"));
+    }
+
+    [Fact]
+    public async Task Doctor_reports_no_passthrough_without_a_serving_kvx()
+    {
+        using var dir = new TempDir();
+        var doctor = await LiveKvx.Cli(["doctor",
+            $"--urls=https://127.0.0.1:{LiveKvx.FreePort()};http://127.0.0.1:{LiveKvx.FreePort()}",
+            $"--Kvx:TokenFile={Path.Combine(dir.Path, "no-such-token")}"]);
+        Assert.DoesNotContain("passthrough", doctor.Stdout);
     }
 }

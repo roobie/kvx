@@ -22,6 +22,10 @@ public sealed class LiveKvx(string[]? settings = null, Action<IServiceCollection
     public static LiveKvx WithPrincipalPassthrough() =>
         new([$"--Kvx:Passthrough={Kvx.Server.Auth.Upstream.ServicePrincipal}"], FakePrincipal.Register);
 
+    /// <summary>For <c>services</c>: passthrough as the settings say, so the shipped default (off) applies; see <see cref="KvxHost.ShippedPassthrough"/>.</summary>
+    public static void ShippedPassthrough(IServiceCollection services) =>
+        services.AddSingleton(Kvx.Server.Auth.Upstream.Create);
+
     public const string Domain = "kvxtest.localhost";
 
     public TempDir Dir { get; } = new();

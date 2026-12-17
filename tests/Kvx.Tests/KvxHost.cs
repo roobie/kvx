@@ -24,6 +24,13 @@ public sealed class KvxHost(TempDir dir, TimeProvider? time = null, Upstream? up
         builder.ConfigureTestServices(FakePrincipal.Register);
     }
 
+    /// <summary>
+    /// For <c>configure</c>: passthrough exactly as the shipped appsettings.json and the settings say, registered last so
+    /// it wins over <see cref="FakeLogin"/>. Never combine it with a login name: that would call the real az.
+    /// </summary>
+    public static void ShippedPassthrough(IWebHostBuilder builder) =>
+        builder.ConfigureTestServices(s => s.AddSingleton(Upstream.Create));
+
     public string DataDir => Path.Combine(dir.Path, "data");
     public string TokenFile => Path.Combine(dir.Path, "run", "dev-token");
     public string Token => Services.GetRequiredService<DevTokens>().Current;

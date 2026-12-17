@@ -89,6 +89,36 @@ public sealed class IdentityTests : IDisposable
         var message = body.RootElement.GetProperty("error").GetProperty("message").GetString();
         Assert.Contains("management.azure.com", message);
         Assert.Contains("Kvx:Passthrough", message);
+        Assert.Contains("Kvx__Passthrough", message);
+        Assert.Contains("AZURE_CLIENT_ID", message);
+        Assert.Contains("kvx principal set", message);
+    }
+
+    [Fact]
+    public async Task With_the_shipped_settings_unnamed_requests_for_other_resources_are_400_and_kvx_keeps_its_own_token()
+    {
+        // The test host reads the shipped appsettings.json; an ambient Kvx__Passthrough would change this result.
+        using var kvx = new KvxHost(_dir, configure: KvxHost.ShippedPassthrough);
+
+        var other = await kvx.CreateClient().SendAsync(TokenRequest(kvx.Token, "https://management.azure.com"));
+        Assert.Equal(HttpStatusCode.BadRequest, other.StatusCode);
+        using var body = JsonDocument.Parse(await other.Content.ReadAsStringAsync());
+        var message = body.RootElement.GetProperty("error").GetProperty("message").GetString();
+        Assert.Contains("--Kvx:Passthrough=AzureCli", message);
+        Assert.Contains("Kvx__Passthrough", message);
+
+        var own = await kvx.CreateClient().SendAsync(TokenRequest(kvx.Token));
+        Assert.Equal(HttpStatusCode.OK, own.StatusCode);
+        using var ownBody = JsonDocument.Parse(await own.Content.ReadAsStringAsync());
+        Assert.Equal(kvx.Token, ownBody.RootElement.GetProperty("access_token").GetString());
+    }
+
+    [Fact]
+    public void Each_login_name_opts_in_to_login_passthrough_and_empty_is_off()
+    {
+        foreach (var name in new[] { "AzureCli", "AzureDeveloperCli", "VisualStudio", "AzurePowerShell" })
+            Assert.Equal(PassthroughMode.Login, Upstream.FromConfig(name).Mode);
+        Assert.Equal(PassthroughMode.Off, Upstream.FromConfig("").Mode);
     }
 
     [Fact]

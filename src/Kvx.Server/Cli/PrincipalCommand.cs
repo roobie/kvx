@@ -83,9 +83,11 @@ public static class PrincipalCommand
         }
 
         var state = (await response.Content.ReadFromJsonAsync<PrincipalState>())!;
+        var hasDefault = state.Principals.Any(p => p.Default);
         if (state.Principals.Length == 0)
         {
             Console.Out.WriteLine("no service principal is stored.");
+            Console.Out.WriteLine(Passthrough(state.Passthrough, hasDefault));
             return 1;
         }
         foreach (var view in state.Principals)
@@ -96,16 +98,26 @@ public static class PrincipalCommand
             var ids = string.Join(" or ", view.Aliases.Prepend(view.ClientId));
             Console.Out.WriteLine($"  apps get it with AZURE_CLIENT_ID={ids}.");
         }
-        var hasDefault = state.Principals.Any(p => p.Default);
-        Console.Out.WriteLine((state.DefaultUsed, hasDefault) switch
-        {
-            (true, true) => "Apps that name no identity get the default one; `kvx doctor` checks that each signs in.",
-            (true, false) => "Apps that name no identity get an error: no principal is the default. Mark one with `kvx principal set … --default`.",
-            (false, true) => $"Apps that name no identity do not get the default one: the serving kvx needs Kvx:Passthrough={Upstream.ServicePrincipal} and a restart.",
-            _ => "Apps that name no identity get kvx's passthrough, not these.",
-        });
+        Console.Out.WriteLine(Passthrough(state.Passthrough, hasDefault));
         return 0;
     }
+
+    /// <summary>The serving kvx's passthrough mode in words, and what an app that names no identity gets from it.</summary>
+    private static string Passthrough(PassthroughMode mode, bool hasDefault) => mode switch
+    {
+        PassthroughMode.ServicePrincipal when hasDefault =>
+            "Passthrough is the default service principal: apps that name no identity get the default one; `kvx doctor` checks that each signs in.",
+        PassthroughMode.ServicePrincipal =>
+            "Passthrough is the default service principal, but none is the default: apps that name no identity get an error. Mark one with `kvx principal set … --default`.",
+        PassthroughMode.Login =>
+            "Passthrough is your Azure login: apps that name no identity act as you, not as these principals." + NeedsServicePrincipal(hasDefault),
+        _ =>
+            "Passthrough is off: apps that name no identity get an error. Opt in with `--Kvx:Passthrough=AzureCli` or the Kvx__Passthrough environment variable." + NeedsServicePrincipal(hasDefault),
+    };
+
+    private static string NeedsServicePrincipal(bool hasDefault) => hasDefault
+        ? $" The default principal serves them only with Kvx:Passthrough={Upstream.ServicePrincipal} and a restart of the serving kvx."
+        : "";
 
     /// <summary>Without echo on a terminal; a pipe's trailing newline is not part of the secret.</summary>
     private static string ReadSecret()

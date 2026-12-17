@@ -25,7 +25,8 @@ public sealed class KvxOptions
 
     /// <summary>
     /// Comma-separated developer credentials (tried in order), or ServicePrincipal alone, that serve token requests for
-    /// resources other than kvx, so apps can reach real Azure services too. Empty turns passthrough off.
+    /// resources other than kvx for apps that name no identity, so they can reach real Azure services too. Empty, the
+    /// shipped default, turns passthrough off: such apps get an error.
     /// See <see cref="Auth.Upstream"/>.
     /// </summary>
     public string Passthrough { get; set; } = "";

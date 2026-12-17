@@ -11,10 +11,11 @@ public sealed record PrincipalRequest(string? TenantId, string? ClientId, string
 public sealed record PrincipalView(string TenantId, string ClientId, string[] Aliases, bool Default, long Updated);
 
 /// <summary>
-/// The stored principals, and whether this kvx's passthrough signs in as the default one. The serving kvx answers the
-/// second part because only its own settings count: a client command run without the server's overrides would guess wrong.
+/// The stored principals, and this kvx's passthrough mode: what an app that names no identity gets. The serving kvx
+/// answers the second part because only its own settings count: a client command run without the server's overrides
+/// would guess wrong.
 /// </summary>
-public sealed record PrincipalState(bool DefaultUsed, PrincipalView[] Principals);
+public sealed record PrincipalState(PassthroughMode Passthrough, PrincipalView[] Principals);
 
 /// <summary>
 /// The service principals kvx signs in as, for `kvx principal`. Like the vault API it needs the session token;
@@ -55,7 +56,7 @@ public static partial class PrincipalApi
     }
 
     private static IResult State(Upstream upstream, SecretRepository store) =>
-        Results.Json(new PrincipalState(upstream.UsesPrincipal,
+        Results.Json(new PrincipalState(upstream.Mode,
             [.. store.Principals.Select(p => new PrincipalView(p.TenantId, p.ClientId, p.Aliases, p.Default, p.Updated))]));
 
     /// <summary>What Azure.Identity accepts as a tenant id.</summary>
