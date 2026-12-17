@@ -32,7 +32,7 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
 - Client commands learn server state from the serving kvx (D-7FE3TXQRH3WS4KTE).
 
 ## Next
-- Coder brief reviewed by a Fable subagent, then a Sonnet coder implements in a worktree; integrate, verify, harvest.
+- All five criteria hold. Finalize on BR's go: harvest the decision superseding D-BGGXSS3A5S3YOP24, fold the release note into B-AQ4XZ5VFLHR6U3DT, the learning, then close.
 
 ## Evidence
 <!-- Proof against success_criteria: test runs, commits, measurements. -->
@@ -42,6 +42,7 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
 - Criterion 3 (messages): `IdentityTests.With_passthrough_off_other_resources_are_400_with_a_reason`; `PrincipalTests.An_unknown_client_id_is_400_naming_it_and_never_falls_back` (Off, Login, ServicePrincipal).
 - Criterion 4 (mode reported): `PrincipalTests.The_serving_kvx_says_its_passthrough_mode`, `The_mode_is_a_string_in_the_principal_json`, `PassthroughModeCliTests` (show and doctor in each mode, and no passthrough line without a serving kvx).
 - Criterion 5 (docs): README, docs/passthrough.md, get-started, troubleshoot, aspire edited; `HelpTests` pass.
+- Lead verified 2026-12-17: reviewed the diff, reran the full suite in the coder's worktree with no ambient Kvx__Passthrough: 111/111; fixed doctor's ServicePrincipal mode line (4c20be4), 111/111 again; fast-forwarded main.
 
 ## Harvest
 <!-- Candidates found along the way. Finalize promotes or drops every unchecked item:
@@ -61,3 +62,4 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
 - 2026-12-17 baseline on main with .NET 10.0.405 from mise.local.toml (BR chose mise): 103/103
 - 2026-12-17 coder: worktree branch started at a stale base (0440c05); fast-forwarded to main 040e1b6 before work
 - 2026-12-17 coder: implemented off by default, PassthroughMode on Upstream and /kvx/principal, show/doctor wording, tests and docs; 111/111
+- 2026-12-17 integrated onto main (7b18499, ad0aa15, 4c20be4); coder worktree and branch removed
