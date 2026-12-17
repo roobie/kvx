@@ -56,7 +56,7 @@ Both ids reserved with 1.0.0-alpha.1 (push accepted 2026-11-11 ~17:28; nuget.org
 - 1.0.0-alpha.1 of kvx and Kvx.Aspire.Hosting packed at 6c6590b and pushed by hand with BR's API key (`dotnet nuget push`: "Created", exit 0 for both).
 
 ## Harvest
-- [ ] decision: prereleases are 1.0.0-alpha.N (sorting below 1.0.0) rather than 0.x; the first was pushed by hand only to reserve the ids, and later ones follow the release job
+- [ ] decision: prereleases are 1.0.0-alpha.N (sorting below 1.0.0) rather than 0.x; the first was pushed by hand only to reserve the ids; later ones are cut with tools/release.sh from origin/main (BR, 2026-12-17), and only stable versions wait for the release job
 - [x] backlog: bump Aspire.Hosting.Azure.KeyVault past 13.6.3 (GHSA-f7vh-h5g3-7jrh in Aspire.Hosting) before 1.0.0 → B-WCN6DC2V64XRDKLL
 
 ## Log
@@ -64,3 +64,4 @@ Both ids reserved with 1.0.0-alpha.1 (push accepted 2026-11-11 ~17:28; nuget.org
 - 2026-11-11 phase initialize → execute
 - 2026-11-11 MPL-2.0 LICENSE and package license metadata (6c6590b)
 - 2026-11-11 1.0.0-alpha.1 of both packages pushed by hand to reserve the ids
+- 2026-12-17 tools/release.sh VERSION [COMMIT] (BR asked): tests and packs a clean worktree of origin/main, refuses stable versions, used tags and versions already on nuget.org; COMMIT pushes with NUGET_API_KEY and tags vVERSION. Dry run of 1.0.0-alpha.2 at bd44e0a: 111/111, both packages packed, informational version carries the sha.
