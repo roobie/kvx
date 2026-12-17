@@ -36,6 +36,12 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
 
 ## Evidence
 <!-- Proof against success_criteria: test runs, commits, measurements. -->
+- Full suite 111/111 (103 baseline + 8 new).
+- Criterion 1 (shipped default off): `IdentityTests.With_the_shipped_settings_unnamed_requests_for_other_resources_are_400_and_kvx_keeps_its_own_token` (host re-registers `Upstream.Create` last through `KvxHost.ShippedPassthrough`); the existing off test now asserts the opt-in hint.
+- Criterion 2 (opt-ins): `IdentityTests.Each_login_name_opts_in_to_login_passthrough_and_empty_is_off`, `Other_resources_pass_through_to_the_developer_login` (FakeLogin), `PrincipalTests.Other_resources_get_the_stored_principals_token_and_kvx_keeps_its_own`, `With_principal_passthrough_a_named_principal_wins_over_the_default`.
+- Criterion 3 (messages): `IdentityTests.With_passthrough_off_other_resources_are_400_with_a_reason`; `PrincipalTests.An_unknown_client_id_is_400_naming_it_and_never_falls_back` (Off, Login, ServicePrincipal).
+- Criterion 4 (mode reported): `PrincipalTests.The_serving_kvx_says_its_passthrough_mode`, `The_mode_is_a_string_in_the_principal_json`, `PassthroughModeCliTests` (show and doctor in each mode, and no passthrough line without a serving kvx).
+- Criterion 5 (docs): README, docs/passthrough.md, get-started, troubleshoot, aspire edited; `HelpTests` pass.
 
 ## Harvest
 <!-- Candidates found along the way. Finalize promotes or drops every unchecked item:
@@ -46,9 +52,12 @@ Out: a per-user config file (after 1.0); clearing the default mark without re-cr
 -->
 - [ ] decision: unnamed requests fail closed by default; developer-login passthrough is an opt-in through Kvx:Passthrough (supersedes D-BGGXSS3A5S3YOP24; restate its no-added-reach and explicit-list reasons)
 - [ ] backlog: release note for the new default, with B-AQ4XZ5VFLHR6U3DT
+- [ ] learning: the shipped-default test reads the real appsettings.json, so an ambient Kvx__Passthrough in the environment changes its result
 
 ## Log
 - 2026-12-17 initialized
 - 2026-12-17 phase initialize → execute
 - 2026-12-17 coder brief reviewed by a Fable subagent: two factual fixes (help guide is the embedded doc; a later DI registration already overrides FakeLogin), mode API shape, doctor/show behaviour, asserted message substrings and missing doc lines folded in; its claim that dp trailers does not exist was wrong
 - 2026-12-17 baseline on main with .NET 10.0.405 from mise.local.toml (BR chose mise): 103/103
+- 2026-12-17 coder: worktree branch started at a stale base (0440c05); fast-forwarded to main 040e1b6 before work
+- 2026-12-17 coder: implemented off by default, PassthroughMode on Upstream and /kvx/principal, show/doctor wording, tests and docs; 111/111

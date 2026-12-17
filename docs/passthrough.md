@@ -2,32 +2,41 @@
 
 An app pointed at kvx through `DefaultAzureCredential` gets *all* its Azure tokens through kvx. `DefaultAzureCredential` keeps using the first credential that works, so once the app has a token from kvx, every Azure client in that process (Storage, Service Bus, Cosmos DB, ARM, …) asks kvx for its token too. kvx answers Key Vault itself. `Kvx:Passthrough` decides what every other request gets:
 
-| `Kvx:Passthrough` | Apps reach other Azure services as |
+| `Kvx:Passthrough` | Apps that name no identity reach other Azure services as |
 |---|---|
-| `AzureCli`, `AzureDeveloperCli`, `VisualStudio`, `AzurePowerShell` (default: all four) | you, through your own login |
-| empty | nothing: apps reach only Key Vault |
+| empty (the default) | nothing: apps reach only Key Vault |
+| `AzureCli`, `AzureDeveloperCli`, `VisualStudio`, `AzurePowerShell` (any of them, comma-separated) | you, through your own login |
 | `ServicePrincipal` | a service principal kvx holds |
 
 Whatever the mode, an app that names its identity with `AZURE_CLIENT_ID` gets the principal kvx holds for that id; see [each app as its own principal](#each-app-as-its-own-principal).
 
-Switching `Kvx:Passthrough` takes a restart of kvx.
+Off is the default so that a dev workload never acts as you by accident. It is not a security boundary: processes running as you can still use `az` directly.
 
-## Your own login (the default)
+Switching `Kvx:Passthrough` takes a restart of kvx. `kvx principal show` and `kvx doctor` say which mode the serving kvx runs in.
+
+## Off (the default)
+
+`Kvx:Passthrough` is empty. Apps reach only Key Vault through kvx, and any other Azure client that names no identity gets an error. The error says how to opt in, or how to name an identity instead with `AZURE_CLIENT_ID` and a stored principal.
+
+## Your own login (opt in)
+
+```sh
+kvx --Kvx:Passthrough=AzureCli                  # for one run
+export Kvx__Passthrough=AzureCli                # lasts, for every kvx you start from this shell or profile
+```
+
+Name the logins to try, in order: for example `AzureCli,VisualStudio`. Setting `Kvx:Passthrough` in `appsettings.json` works too, but that file sits in the tool's install folder and `dotnet tool update` overwrites it. The `Kvx__Passthrough` environment variable lasts.
 
 - **You must be signed in** with `az login`, `azd auth login`, Visual Studio or `Connect-AzAccount`, in the session kvx runs in. Otherwise those calls fail with `AuthenticationFailedException`, and the message says to sign in.
 - **The app acts as you, not as its managed identity.** It sees your role assignments, your default tenant and your subscriptions, so access that works locally may still fail in production, and the reverse.
 - **Anything holding the session token can get your Azure tokens from kvx.** That is the same reach as running `az account get-access-token` yourself, since the token file is readable only by you.
-
-## Off
-
-Set `Kvx:Passthrough` to an empty string. Apps then reach only Key Vault through kvx, and any other Azure client gets an error saying passthrough is off.
 
 ## Pass through as a service principal
 
 With `Kvx:Passthrough` set to `ServicePrincipal`, kvx gets tokens for other Azure services by signing in as a service principal, not as you. The app then sees that principal's role assignments, which you can make match what its managed identity has in production. Key Vault still gets kvx's own token.
 
 ```sh
-kvx --Kvx:Passthrough=ServicePrincipal          # or set it in appsettings.json
+kvx --Kvx:Passthrough=ServicePrincipal          # or set the Kvx__Passthrough environment variable, which lasts
 kvx principal set --tenant <tenant id> --client-id <application id> --default   # asks for the client secret
 kvx doctor                                       # checks that the principal signs in
 ```
@@ -48,7 +57,7 @@ kvx principal clear --client-id <client id>
 
 `--for` is for an identity kvx cannot sign in as, such as a managed identity, which exists only on Azure. Give the stand-in the same roles. Running `set` again for the same client id without `--for` or `--default` keeps both, so rotating a secret needs only the ids and the new secret.
 
-An app that sends an `AZURE_CLIENT_ID` kvx has no principal for gets an error naming the id, and is never served by your login instead. If your shell sets `AZURE_CLIENT_ID` for other reasons, store a principal for it, or unset it for apps that should use kvx's passthrough. Apps that name no identity are unaffected: they get your login, or with `ServicePrincipal` the principal marked `--default`. kvx selects only by client id: an app that names its managed identity by resource id or object id gets an error.
+An app that sends an `AZURE_CLIENT_ID` kvx has no principal for gets an error naming the id, and is never served by your login instead. If your shell sets `AZURE_CLIENT_ID` for other reasons, store a principal for it, or unset it for apps that should use kvx's passthrough, if you opted in to one. Apps that name no identity are unaffected: they get an error while passthrough is off, your login if you opted in to it, or with `ServicePrincipal` the principal marked `--default`. kvx selects only by client id: an app that names its managed identity by resource id or object id gets an error.
 
 ## What a principal needs in Entra
 

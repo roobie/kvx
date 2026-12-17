@@ -7,7 +7,7 @@ dotnet pack src/Kvx.Server -o ./artifacts
 dotnet tool install --global kvx --add-source ./artifacts
 ```
 
-Settings live in `appsettings.json` next to the installed tool. Any of them can be overridden per command, for example `--urls=…` or `--Kvx:Passthrough=`. Client commands must use the same `urls` and `Kvx:TokenFile` as the server they talk to.
+Settings live in `appsettings.json` next to the installed tool, and `dotnet tool update` overwrites that file. Any of them can be overridden per command, for example `--urls=…` or `--Kvx:Passthrough=AzureCli`, or for good with an environment variable such as `Kvx__Passthrough=AzureCli`. Client commands must use the same `urls` and `Kvx:TokenFile` as the server they talk to.
 
 ## Serve
 
@@ -60,4 +60,4 @@ kvx env --shell pwsh | Invoke-Expression
 
 The token is reused across kvx restarts, so these values stay valid until you log out (Linux) or the machine restarts (Windows, macOS).
 
-An app run this way gets *all* its Azure tokens through kvx, not only Key Vault's. By default it reaches every other Azure service as you: `kvx help passthrough` says what that means and how to change it.
+An app run this way gets *all* its Azure tokens through kvx, not only Key Vault's. By default kvx answers only for Key Vault, so an app that names no identity cannot reach other Azure services through it. You can opt in, for example to let it act as you through your login (`--Kvx:Passthrough=AzureCli` or `Kvx__Passthrough=AzureCli`): `kvx help passthrough` says what that means and what else you can choose.
