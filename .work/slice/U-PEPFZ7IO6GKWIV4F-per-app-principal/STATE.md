@@ -51,12 +51,12 @@ All criteria hold; finalizing.
 - 8: BR, 2026-12-17: running it for real on both Linux and Windows hosts; approved.
 
 ## Harvest
-- [ ] decision: an app picks a principal by client_id, matching its own client id or a `--for` alias; an unknown id is refused in every mode, never falling back (supersedes D-WHMYBXHZAGDFWJNC's "one per kvx"; restate its exclusive and sealed-store reasons)
-- [ ] decision: the default principal is explicit (`--default`); a legacy single principal loads as the default; aliases and the default mark persist across `set`, so rotating a secret is the same command without them
-- [ ] decision: only client_id selects; mi_res_id/object_id/principal_id are refused, since kvx has no resource ids or object ids to match
-- [ ] learning: MSAL's App Service source names the identity with client_id, mi_res_id or object_id (2019-08-01); clientid and msi_res_id spellings also exist
-- [ ] learning: DefaultAzureCredential's managed-identity leg sends AZURE_CLIENT_ID as client_id; a bare ManagedIdentityCredential sends none
-- [ ] backlog: behaviour change to flag in the release note: a shell left with AZURE_CLIENT_ID and no matching principal now gets 400 for non-Key Vault resources instead of the developer's passthrough
+- [x] decision: an app picks a principal by client_id, matching its own client id or a `--for` alias; an unknown id is refused in every mode, never falling back (supersedes D-WHMYBXHZAGDFWJNC's "one per kvx"; restate its exclusive and sealed-store reasons) → D-YQNU27NECDA7WWNP
+- [x] decision: the default principal is explicit (`--default`); a legacy single principal loads as the default; aliases and the default mark persist across `set`, so rotating a secret is the same command without them → D-AVFTKLPOKJZIKAS4
+- [x] decision: only client_id selects; mi_res_id/object_id/principal_id are refused, since kvx has no resource ids or object ids to match → D-NJSS4ZJGFHDEAXQT
+- [x] learning: MSAL's App Service source names the identity with client_id, mi_res_id or object_id (2019-08-01); clientid and msi_res_id spellings also exist → L-DYH5DRS2OMPIJ34K
+- [x] learning: DefaultAzureCredential's managed-identity leg sends AZURE_CLIENT_ID as client_id; a bare ManagedIdentityCredential sends none → L-JM5WYAVMYJPIEMXN
+- [x] backlog: behaviour change to flag in the release note: a shell left with AZURE_CLIENT_ID and no matching principal now gets 400 for non-Key Vault resources instead of the developer's passthrough → B-AQ4XZ5VFLHR6U3DT
 
 ## Log
 - 2026-10-26 initialized from B-AYIFGKIAQ7CX64W3 after BR's live check of the single principal
